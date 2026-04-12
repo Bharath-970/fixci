@@ -1,0 +1,6 @@
+/home/runner/work/app/src/utils/helpers.ts
+  12:5   error  'unusedVar' is assigned a value but never used  no-unused-vars
+  24:10  error  Unexpected any. Specify a different type        @typescript-eslint/no-explicit-any
+  31:1   error  Missing return type on function                 @typescript-eslint/explicit-function-return-type
+
+✖ 3 problems (3 errors, 0 warnings)

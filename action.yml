@@ -1,0 +1,33 @@
+name: fixci
+description: Zero-friction CI debugging. Explains failures and posts actionable fixes as PR comments.
+author: bharath
+
+inputs:
+  anthropic-api-key:
+    description: Anthropic API key for AI-enhanced analysis (optional — works without it)
+    required: false
+  github-token:
+    description: GitHub token for fetching logs and posting comments
+    required: true
+    default: ${{ github.token }}
+  mode:
+    description: "Analysis mode: hybrid (default), instant, or ai"
+    required: false
+    default: hybrid
+  model:
+    description: Claude model to use (default: claude-sonnet-4-6-20250514)
+    required: false
+  max-lines:
+    description: Maximum output lines (default: 8)
+    required: false
+    default: "8"
+
+outputs:
+  explanation:
+    description: The formatted explanation (terminal format)
+  markdown:
+    description: The formatted explanation (markdown format)
+
+runs:
+  using: node20
+  main: action-dist/index.cjs

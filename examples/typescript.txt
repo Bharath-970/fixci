@@ -1,0 +1,9 @@
+2024-01-15T10:30:00.000Z ##[group]Run tsc --noEmit
+2024-01-15T10:30:00.100Z $ tsc --noEmit
+src/components/UserList.tsx(42,5): error TS2322: Type 'string' is not assignable to type 'number'.
+src/utils/api.ts(18,10): error TS2345: Argument of type 'undefined' is not assignable to parameter of type 'User'.
+src/auth.ts(7,3): error TS2304: Cannot find name 'AuthConfig'.
+
+Found 3 errors in 3 files.
+
+2024-01-15T10:30:05.000Z ##[error]Process completed with exit code 2.

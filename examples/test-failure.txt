@@ -1,0 +1,18 @@
+ FAIL  src/components/__tests__/UserList.test.tsx
+  ● UserList › renders user names
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: ["Alice", "Bob", "Charlie"]
+    Received: ["Alice", "Bob"]
+
+      15 |   render(<UserList users={mockUsers} />);
+      16 |   const names = screen.getAllByRole('listitem').map(el => el.textContent);
+    > 17 |   expect(names).toEqual(['Alice', 'Bob', 'Charlie']);
+         |                 ^
+      18 | });
+
+      at Object.<anonymous> (src/components/__tests__/UserList.test.tsx:17:17)
+
+Test Suites: 1 failed, 3 passed, 4 total
+Tests:       1 failed, 12 passed, 13 total
