@@ -125,7 +125,8 @@ async function postOrUpdateComment(
 
 async function run(): Promise<void> {
   try {
-    const apiKey = core.getInput("anthropic-api-key") || undefined;
+    const provider = (core.getInput("provider") || "anthropic") as AIProvider;
+    const apiKey = core.getInput(`${provider}-api-key`) || core.getInput("anthropic-api-key") || undefined;
     const githubToken = core.getInput("github-token", { required: true });
     const mode = (core.getInput("mode") || "hybrid") as ExplainerMode;
     const model = core.getInput("model") || undefined;
@@ -134,17 +135,31 @@ async function run(): Promise<void> {
     const octokit = github.getOctokit(githubToken);
     const { owner, repo } = github.context.repo;
 
+    // Detect environment in CI
+    const monorepo = core.getInput("monorepo") === "true" || undefined;
+
     // Determine run ID
     const runId =
       github.context.payload.workflow_run?.id ?? github.context.runId;
 
-    core.info(`Fetching logs for run ${runId}...`);
+    core.info(`Fetching logs for run ${runId} (Provider: ${provider})...`);
 
     const rawLogs = await fetchFailedJobLogs(octokit, owner, repo, runId);
 
     core.info("Analyzing failure...");
 
-    const result = await explain(rawLogs, { apiKey, model, mode, maxLines });
+    const result = await explain(rawLogs, {
+      apiKey,
+      provider,
+      model,
+      mode,
+      maxLines,
+      environment: {
+        nodeVersion: process.version,
+        os: process.platform,
+        monorepo,
+      },
+    });
 
     // Always write to job summary
     core.summary.addRaw(result.markdown);

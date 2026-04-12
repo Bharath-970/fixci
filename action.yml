@@ -2,9 +2,23 @@ name: fixci
 description: Zero-friction CI debugging. Explains failures and posts actionable fixes as PR comments.
 author: bharath
 
+branding:
+  icon: 'terminal'
+  color: 'red'
+
 inputs:
+  provider:
+    description: "AI Player: anthropic (default), openai, google"
+    required: false
+    default: "anthropic"
   anthropic-api-key:
-    description: Anthropic API key for AI-enhanced analysis (optional — works without it)
+    description: "Anthropic API key"
+    required: false
+  openai-api-key:
+    description: "OpenAI API key (if provider=openai)"
+    required: false
+  google-api-key:
+    description: "Google Gemini API key (if provider=google)"
     required: false
   github-token:
     description: GitHub token for fetching logs and posting comments
@@ -15,12 +29,16 @@ inputs:
     required: false
     default: hybrid
   model:
-    description: Claude model to use (default: claude-sonnet-4-6-20250514)
+    description: "Specific model to use (e.g. gpt-4o, gemini-1.5-pro)"
     required: false
   max-lines:
     description: Maximum output lines (default: 8)
     required: false
     default: "8"
+  monorepo:
+    description: "Set to 'true' if the project is a monorepo"
+    required: false
+    default: "false"
 
 outputs:
   explanation:

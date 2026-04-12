@@ -57,17 +57,46 @@ function isStackLine(line: string): boolean {
   return STACK_TRACE_REGEX.test(line) || FILE_LINE_REGEX.test(line);
 }
 
+function getEnvironmentMeta(): import("./types.js").EnvironmentMeta {
+  return {
+    nodeVersion: process.version,
+    os: process.platform,
+    monorepo: false, // Will be updated by CLI/Action with better detection
+  };
+}
+
 export function parseLogs(raw: string): ParsedLog {
   let processed = raw;
   let warning: string | undefined;
+  const environment = getEnvironmentMeta();
 
-  // 1. Intelligent Tail-Truncate
+  // 1. Adaptive Truncation: Global Anchor Scan
+  // Find up to 10 "error anchors" from the ENTIRE log before clipping to tail
+  const anchorLines: string[] = [];
+  const linesForAnchors = raw.split("\n");
+  
+  if (linesForAnchors.length > 2000) {
+    // Only bother if the log is large enough to need anchors
+    let anchorsFound = 0;
+    for (let i = 0; i < linesForAnchors.length && anchorsFound < 10; i++) {
+      if (isErrorLine(linesForAnchors[i])) {
+        // Take match + 1 line context
+        anchorLines.push(`[Global Anchor] ${linesForAnchors[i].trim()}`);
+        if (i > 0) anchorLines.push(linesForAnchors[i-1].trim());
+        if (i < linesForAnchors.length - 1) anchorLines.push(linesForAnchors[i+1].trim());
+        anchorsFound++;
+        // Skip ahead to avoid overlapping anchors
+        i += 2;
+      }
+    }
+  }
+
+  // 2. Intelligent Tail-Truncate
   if (processed.length > TAIL_CHARS_LIMIT) {
     const tailStart = processed.length - TAIL_CHARS_LIMIT;
-    // Find next newline to avoid splitting a line
     const nextNewline = processed.indexOf("\n", tailStart);
     processed = processed.slice(nextNewline === -1 ? tailStart : nextNewline + 1);
-    warning = `Large log detected. Analyzing last ${Math.round(TAIL_CHARS_LIMIT / 1024)}KB for errors.`;
+    warning = `Large log detected. Analyzing anchors + last ${Math.round(TAIL_CHARS_LIMIT / 1024)}KB.`;
   }
 
   const rawLines = processed.split("\n");
@@ -80,6 +109,9 @@ export function parseLogs(raw: string): ParsedLog {
   const stackTrace: string[] = [];
   let failedStep: string | null = null;
   const contextLines = new Set<string>();
+
+  // Add global anchors to context immediately
+  anchorLines.forEach(l => contextLines.add(l));
 
   for (let i = 0; i < cleaned.length; i++) {
     const line = cleaned[i];
@@ -104,7 +136,6 @@ export function parseLogs(raw: string): ParsedLog {
     }
 
     if (isStackLine(line) && !isErrorLine(line)) {
-      // Prioritize stack lines but cap them
       if (stackTrace.length < 50) {
         stackTrace.push(line);
       }
@@ -115,7 +146,7 @@ export function parseLogs(raw: string): ParsedLog {
   const diagnosticParts = [
     ...errorLines.slice(-20), // Top errors
     ...stackTrace.slice(0, 10), // Top stack
-    ...Array.from(contextLines).slice(-20), // Context
+    ...Array.from(contextLines).slice(-30), // Context (including anchors)
   ];
 
   let context = diagnosticParts.join("\n");
@@ -134,5 +165,6 @@ export function parseLogs(raw: string): ParsedLog {
     context,
     truncated,
     warning,
+    environment,
   };
 }

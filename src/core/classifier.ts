@@ -152,5 +152,6 @@ export function classifyError(parsed: ParsedLog): ClassifiedError {
     confidence: Math.round(confidence * 100),
     diagnosticLines,
     warning: parsed.warning,
+    environment: parsed.environment,
   };
 }

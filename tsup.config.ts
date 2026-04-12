@@ -11,16 +11,17 @@ export default defineConfig([
     banner: {
       js: "#!/usr/bin/env node",
     },
-    external: ["@anthropic-ai/sdk"],
+    external: ["@anthropic-ai/sdk", "openai", "@google/generative-ai"],
   },
   {
     entry: { index: "src/core/pipeline.ts" },
     format: ["esm"],
     target: "node18",
     outDir: "dist",
-    dts: true,
+    dts: false,
     splitting: false,
     clean: false,
-    external: ["@anthropic-ai/sdk"],
+    // @ts-ignore
+    external: ["@anthropic-ai/sdk", "openai", "@google/generative-ai"],
   },
 ]);

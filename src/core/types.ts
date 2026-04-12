@@ -7,6 +7,15 @@ export type ErrorCategory =
   | "build"
   | "unknown";
 
+export type AIProvider = "anthropic" | "openai" | "google" | "ollama";
+
+export interface EnvironmentMeta {
+  nodeVersion?: string;
+  os?: string;
+  monorepo?: boolean;
+  packageManager?: "npm" | "yarn" | "pnpm";
+}
+
 export interface ParsedLog {
   rawLines: string[];
   errorLines: string[];
@@ -15,6 +24,7 @@ export interface ParsedLog {
   context: string;
   truncated: boolean;
   warning?: string;
+  environment?: EnvironmentMeta;
 }
 
 export interface ClassifiedError {
@@ -22,6 +32,7 @@ export interface ClassifiedError {
   confidence: number;
   diagnosticLines: string[];
   warning?: string;
+  environment?: EnvironmentMeta;
 }
 
 export interface AnalysisResult {
@@ -31,6 +42,7 @@ export interface AnalysisResult {
   file: string | null;
   confidence: number;
   source: "local" | "llm";
+  provider?: AIProvider;
   warning?: string;
 }
 
@@ -46,6 +58,8 @@ export interface ExplainerConfig {
   model?: string;
   mode: ExplainerMode;
   maxLines: number;
+  provider?: AIProvider;
+  environment?: EnvironmentMeta;
 }
 
 export const CATEGORY_LABELS: Record<ErrorCategory, string> = {

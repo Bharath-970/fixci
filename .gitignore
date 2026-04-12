@@ -1,5 +1,2 @@
-node_modules/
-dist/
-action-dist/
 *.tsbuildinfo
 .env

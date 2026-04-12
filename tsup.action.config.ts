@@ -6,5 +6,6 @@ export default defineConfig({
   target: "node20",
   outDir: "action-dist",
   clean: true,
-  noExternal: [/.*/],
+  noExternal: [/^((?!@anthropic-ai\/sdk|openai|@google\/generative-ai).)*$/],
+  external: ["@anthropic-ai/sdk", "openai", "@google/generative-ai"],
 });

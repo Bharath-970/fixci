@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { explain } from "../core/pipeline.js";
-import type { ExplainerMode } from "../core/types.js";
+import type { ExplainerMode, AIProvider } from "../core/types.js";
 
 function getFlag(args: string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);
@@ -12,8 +12,21 @@ function hasFlag(args: string[], flag: string): boolean {
   return args.includes(flag);
 }
 
+function getProviderInfo(): { provider: AIProvider; apiKey?: string } {
+  if (process.env.ANTHROPIC_API_KEY) {
+    return { provider: "anthropic", apiKey: process.env.ANTHROPIC_API_KEY };
+  }
+  if (process.env.OPENAI_API_KEY) {
+    return { provider: "openai", apiKey: process.env.OPENAI_API_KEY };
+  }
+  if (process.env.GEMINI_API_KEY) {
+    return { provider: "google", apiKey: process.env.GEMINI_API_KEY };
+  }
+  return { provider: "anthropic" }; // Default
+}
+
 function printUsage(): void {
-  console.log(`fixci — Fix your failed CI in 3 seconds. No AI required.
+  console.log(`fixci — Fix your failed CI in 3 seconds. Multi-Player AI support.
 
 Usage:
   fixci <logfile>
@@ -22,20 +35,18 @@ Usage:
 
 Options:
   --mode <instant|ai|hybrid>  Analysis mode (default: hybrid)
-                               instant = no AI, deterministic fixes
-                               ai      = Claude-powered analysis
-                               hybrid  = AI if available, else instant
-  --model <model>             Claude model (default: claude-sonnet-4-6-20250514)
+  --provider <name>           AI Player: anthropic, openai, google, ollama
+  --model <model>             Model name (e.g. gpt-4o, gemini-1.5-pro)
   --max-lines <n>             Max output lines (default: 8)
   --json                      Output raw JSON instead of formatted text
   --help                      Show this help
 
 Environment:
-  ANTHROPIC_API_KEY  Set this to enable AI mode. No AI required — works instantly without it.`);
+  ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY
+  Set any to enable AI boost. No AI required — works instantly without it.`);
 }
 
 async function readInput(args: string[]): Promise<string> {
-  // Find positional arg (first arg that doesn't start with --)
   const positional = args.filter((a) => !a.startsWith("--"));
   const file = positional[0];
 
@@ -48,7 +59,6 @@ async function readInput(args: string[]): Promise<string> {
     }
   }
 
-  // Read from stdin
   if (!process.stdin.isTTY) {
     return new Promise((resolve) => {
       let data = "";
@@ -59,7 +69,6 @@ async function readInput(args: string[]): Promise<string> {
   }
 
   console.error("Error: No input. Provide a log file or pipe via stdin.");
-  console.error("Run fixci --help for usage.");
   process.exit(1);
 }
 
@@ -72,35 +81,36 @@ async function main(): Promise<void> {
   }
 
   const mode = (getFlag(args, "--mode") ?? "hybrid") as ExplainerMode;
+  const providerFlag = getFlag(args, "--provider") as AIProvider | undefined;
   const model = getFlag(args, "--model");
   const maxLines = parseInt(getFlag(args, "--max-lines") ?? "8", 10);
   const jsonOutput = hasFlag(args, "--json");
-  const apiKey = process.env.ANTHROPIC_API_KEY;
 
-  const rawLog = await readInput(
-    args.filter(
-      (a) =>
-        a !== "--mode" &&
-        a !== "--model" &&
-        a !== "--max-lines" &&
-        a !== "--json" &&
-        a !== mode &&
-        a !== model &&
-        a !== String(maxLines),
-    ),
-  );
+  const { provider, apiKey } = getProviderInfo();
+  
+  // Detect environment
+  const monorepo = existsSync("pnpm-workspace.yaml") || 
+                   existsSync("lerna.json") || 
+                   (existsSync("package.json") && 
+                    readFileSync("package.json", "utf-8").includes("\"workspaces\""));
 
-  const result = await explain(rawLog, { apiKey, model, mode, maxLines });
+  const rawLog = await readInput(args);
+
+  const result = await explain(rawLog, {
+    apiKey,
+    provider: providerFlag ?? provider,
+    model,
+    mode,
+    maxLines,
+    environment: {
+      nodeVersion: process.version,
+      os: process.platform,
+      monorepo,
+    },
+  });
 
   if (jsonOutput) {
-    // Parse back the structured data for JSON output
-    console.log(
-      JSON.stringify(
-        { output: result.terminal, markdown: result.markdown },
-        null,
-        2,
-      ),
-    );
+    console.log(JSON.stringify(result, null, 2));
   } else {
     console.log(result.terminal);
   }

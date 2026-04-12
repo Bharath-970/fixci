@@ -1,65 +1,57 @@
-# fixci
+# ⚡ fixci
 
-**Fix your failed CI in 3 seconds. No setup. No AI.**
+**Fix your failed CI in 3 seconds. Instant fixes. Optional AI. Zero friction.**
 
-Works even without internet.
+`fixci` is a context-aware CI debugger that explains failures and provides actionable fixes immediately. It combines a local regex-based heuristic engine for common issues with a deep-reasoning multi-provider AI engine for complex failures.
 
-## Try it
-
-```bash
-cat logs.txt | npx fixci
-```
-
-```
-❌ Dependency Error
-
-Do this:
-→ npm install --legacy-peer-deps
-
-Cause:
-React version conflict
-
-Confidence: 91% [instant]
-```
-
-Done. Back to coding.
+[![GitHub Action](https://img.shields.io/badge/GitHub-Action-red?logo=github)](https://github.com/marketplace/actions/fixci)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ---
 
-## Install
+## 🚀 Why `fixci`?
 
-```bash
-npx fixci logs.txt
+Most CI debuggers are slow or require 100% reliance on expensive LLMs. `fixci` is different:
+- **Instant Mode**: Deterministic fixes for common issues (TS errors, dependency conflicts, lint failures) using a lightning-fast local engine. **No internet or API key required.**
+- **Adaptive Truncation**: Intelligently scans your entire log (up to 10MB) to find root causes, even in interleaved parallel logs.
+- **Multi-Player AI**: Use **Claude**, **GPT-4o**, **Gemini**, or even **Ollama** (Local LLM) for deep diagnostics.
+
+## 🛠️ Usage
+
+### GitHub Action (Recommended)
+Add this to your workflow to get PR comments on failure:
+
+```yaml
+- name: fixci
+  uses: Bharath-970/fixci@main
+  if: failure()
+  with:
+    anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }} # Optional
 ```
 
-Or install globally:
+### CLI
+Install globally and pipe your logs:
 
 ```bash
 npm install -g fixci
+cat logs.txt | fixci
 ```
 
-## Add AI (optional)
+## 🧠 The Multi-Player AI Engine
 
-```bash
-ANTHROPIC_API_KEY=sk-... npx fixci logs.txt
-```
+`fixci` supports the "Big Three" plus Local LLMs. Just set the relevant key:
 
-No AI required. It works instantly without it.
+| Provider | Env Var | Mode |
+| :--- | :--- | :--- |
+| **Anthropic** | `ANTHROPIC_API_KEY` | Default (Claude 3.5 Sonnet) |
+| **OpenAI** | `OPENAI_API_KEY` | `--provider openai --model gpt-4o` |
+| **Google** | `GEMINI_API_KEY` | `--provider google --model gemini-1.5-pro` |
+| **Ollama** | N/A | `--provider ollama (Runs locally)` |
 
----
-
-## GitHub Action
-
-```yaml
-- name: Fix CI Failure
-  if: failure()
-  uses: Bharath-970/fixci@v1
-  with:
-    github-token: ${{ secrets.GITHUB_TOKEN }}
-    # anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}  # optional
-```
-
-Posts the fix as a PR comment. No AI key needed.
+## 🛡️ Privacy & Performance
+- **Zero Junk**: We strip timestamps, ANSI codes, and noise *before* analysis.
+- **Local First**: AI is only invoked when heuristics can't solve the problem or when configured.
+- **Never-Fail**: Designed to never break your CI pipeline. If analysis fails, it exits silently.
 
 ---
 
